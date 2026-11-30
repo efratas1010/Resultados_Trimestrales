@@ -189,44 +189,70 @@ const Calc = {
   areaId = UI.areaId
 ) {
 
-const rows = this.rows(
-  key,
-  area,
-  unidadId,
-  areaId
-);
+    const rows = this.rows(key, area, unidadId, areaId);
+    const lleno = valor =>
+      valor !== null && valor !== undefined && String(valor).trim() !== '';
+    const avanceCampos = (registros, campos, valorSinFilas = 0) => {
+      if (!registros.length) return valorSinFilas;
+      const totalCampos = registros.length * campos.length;
+      const camposLlenos = registros.reduce(
+        (total, registro) =>
+          total + campos.filter(campo => lleno(registro[campo])).length,
+        0
+      );
+      return totalCampos ? camposLlenos / totalCampos : valorSinFilas;
+    };
+
     if (key === 'reflexionPersonal') {
-      const r = rows[0];
-      if (!r) return 0;
-      const campos = RP_SECCION_PERSONAL.cols.filter(c => c.t !== 'area').map(c => c.k);
-      return campos.length ? campos.filter(k => String(r[k] ?? '').trim()).length / campos.length : 0;
+      return avanceCampos(rows, [
+        'aporteLider', 'evitado', 'crecimiento', 'freno', 'compromisoPersonal'
+      ]);
     }
-    if (key === 'reflexion') { const r = rows[0]; if (!r) return 0; const f = ['logros', 'aprendizajes', 'obstaculos', 'distinto', 'apoyos']; return f.filter(k => String(r[k] || '').trim()).length / f.length; }
+    if (key === 'reflexion') {
+      return avanceCampos(rows, [
+        'logros', 'aprendizajes', 'obstaculos', 'distinto', 'apoyos'
+      ]);
+    }
+    if (key === 'cierre') {
+      return avanceCampos(rows, ['indicador', 'sentido', 'meta', 'real']);
+    }
     if (key === 'qqc') {
-      if (!rows.length) return 1;
-      const campos = ['responsable', 'accion', 'cuando', 'resultado', 'estatus'];
-      return rows.filter(r => campos.every(k => String(r[k] || '').trim())).length / rows.length;
+      /* Si no existen indicadores prioritarios, no hay acciones obligatorias. */
+      return avanceCampos(
+        rows,
+        ['responsable', 'accion', 'cuando', 'resultado', 'estatus'],
+        1
+      );
     }
-    if (key === 'okrs') { if (!rows.length) return 0; const g = groupBy(rows, 'objetivo'); return Object.values(g).some(a => a.length >= 2) ? 1 : .5; }
-    return rows.length ? 1 : 0;
+    if (key === 'kpis') {
+      return avanceCampos(rows, [
+        'kpi', 'metaVerde', 'metaAmarilla', 'metaRoja', 'responsable'
+      ]);
+    }
+    if (key === 'okrs') {
+      if (!rows.length) return 0;
+      const avanceDatos = avanceCampos(rows, [
+        'objetivo', 'alineacion', 'kr', 'meta', 'responsable'
+      ]);
+      const grupos = Object.values(groupBy(rows, 'objetivo'));
+      const avanceEstructura = grupos.every(grupo => grupo.length >= 2) ? 1 : .5;
+      return Math.min(avanceDatos, avanceEstructura);
+    }
+    return 0;
   },
  avanceArea(
   area,
   unidadId = UI.unidadId,
   areaId = UI.areaId
 ) {
-  const hojas = [...SHEETS, RP_SECCION_PERSONAL];
-  return hojas.reduce(
-    (total, hoja) =>
-      total +
-      this.avanceHoja(
-        area,
-        hoja.key,
-        unidadId,
-        areaId
-      ),
-    0
-  ) / hojas.length * 100;
+   /* Captura completa: seis secciones. Propuestas ya no forma parte del flujo. */
+   const claves = [
+     'reflexion', 'reflexionPersonal', 'cierre', 'qqc', 'kpis', 'okrs'
+   ];
+   return claves.reduce(
+     (total, clave) => total + this.avanceHoja(area, clave, unidadId, areaId),
+     0
+   ) / claves.length * 100;
 }
 };
 function groupBy(rows, k) { return rows.reduce((g, r) => { const key = String(r[k] || '(Sin objetivo)').trim(); (g[key] ||= []).push(r); return g; }, {}); }

@@ -15,15 +15,19 @@ function rpContextoGuardado() {
 function rpSeccionConfirmada(key) {
   if (typeof Cloud === 'undefined' || !Cloud.sectionProgressReady) return false;
   const contexto = rpContextoGuardado();
-  return (Cloud.sectionProgress || []).some(r =>
+  const confirmada = (Cloud.sectionProgress || []).some(r =>
     r.usuario_id === Auth.user?.id && r.area_id === UI.areaId &&
     r.contexto === contexto && r.seccion === key);
+  if (!confirmada) return false;
+  const area = areaEdicionActual()?.nombre || UI.area;
+  if (!area || !UI.unidadId || !UI.areaId) return false;
+  return Calc.avanceHoja(area, key, UI.unidadId, UI.areaId) >= 1;
 }
-  /* Excepción: el usuario demo en el área demo navega sin candados. */
+  /* ExcepciÃ³n: el usuario demo en el Ã¡rea demo navega sin candados. */
   function rpSinCandadoDemo() {
     const correo = String(Auth.user?.correo || Auth.user?.usuario || '').trim().toLowerCase();
     const area = String(areaEdicionActual()?.nombre || UI.area || '').trim().toLowerCase();
-    return correo === 'demo@chanitos.com' && area === 'planeación (demo)';
+    return correo === 'demo@chanitos.com' && area === 'planeaciÃ³n (demo)';
   }
   function rpPuedeAbrirSeccion(key) {
     if (Auth.isAdmin()) return true;

@@ -11,13 +11,17 @@ const Cloud = {
   },
   specs: {
     cierre: {table:'cierre_resultados', map:{indicador:'indicador',unidad:'unidad_medida',sentido:'sentido',meta:'meta',real:'real',semaforo:'semaforo_forzado',comentarios:'comentarios'}, required:['indicador','meta','real'], nums:['meta','real']},
-    qqc: {table:'quien_que_cuando',map:{cierreId:'cierre_resultado_id',semaforo:'semaforo_origen',indicador:'indicador_problema',accion:'accion',responsable:'responsable',cuando:'cuando_texto',resultado:'resultado_esperado',estatus:'estatus',observaciones:'observaciones'},required:['cierreId','semaforo','indicador'],nullable:['accion','responsable','cuando','resultado','estatus','observaciones'],nums:[]},
+    qqc: {table:'quien_que_cuando',map:{cierreId:'cierre_resultado_id',semaforo:'semaforo_origen',indicador:'indicador_problema',accion:'accion',responsable:'responsable',cuando:'cuando_texto',resultado:'resultado_esperado',estatus:'estatus',observaciones:'observaciones'},required:['cierreId','semaforo','indicador','accion','responsable','cuando','resultado','estatus'],nullable:['observaciones'],nums:[]},
     kpis: {table:'kpis',map:{kpi:'kpi',unidad:'unidad_medida',metaVerde:'meta_verde',metaAmarilla:'meta_amarilla',metaRoja:'meta_roja',responsable:'responsable'},required:['kpi','metaVerde','metaAmarilla','metaRoja','responsable'],nums:['metaVerde','metaAmarilla','metaRoja']},
-    reflexion: {table:'reflexiones',map:{logros:'logros',aprendizajes:'aprendizajes',obstaculos:'obstaculos',distinto:'que_hariamos_distinto',apoyos:'apoyos_necesarios'},required:[],nums:[]},
+    reflexion: {table:'reflexiones',map:{logros:'logros',aprendizajes:'aprendizajes',obstaculos:'obstaculos',distinto:'que_hariamos_distinto',apoyos:'apoyos_necesarios'},required:['logros','aprendizajes','obstaculos','distinto','apoyos'],nums:[]},
     okrs: {table:'okrs',map:{objetivo:'objetivo',kr:'key_result',base:'linea_base',meta:'meta',unidad:'unidad_medida',responsable:'responsable'},required:['objetivo','kr','meta','responsable','alineacion'],nums:['base','meta']}
   },
   specFor(key) {
-    if(key==='reflexionPersonal') return {...this.specs.reflexion,map:this.reflectionMaps.reflexionPersonal};
+    if(key==='reflexionPersonal') return {
+      ...this.specs.reflexion,
+      map:this.reflectionMaps.reflexionPersonal,
+      required:['aporteLider','evitado','crecimiento','freno','compromisoPersonal']
+    };
     return this.specs[key];
   },
   periodSheets() { return [...SHEETS,RP_SECCION_PERSONAL]; },
@@ -29,11 +33,11 @@ const Cloud = {
     if(sh.key!=='qqc') return sh.cols.filter(c=>!['area','anio','tipoPer','trimPer'].includes(c.k)&&c.t!=='calc');
     return [
       {k:'cierreId',l:'ID de Cierre',t:'text'},
-      {k:'semaforo',l:'Semáforo origen',t:'text'},
+      {k:'semaforo',l:'SemÃ¡foro origen',t:'text'},
       {k:'indicador',l:'Indicador / problema',t:'text'},
       {k:'responsable',l:'Responsable',t:'text'},
-      {k:'accion',l:'Acción',t:'textarea'},
-      {k:'cuando',l:'Cuándo',t:'text'},
+      {k:'accion',l:'AcciÃ³n',t:'textarea'},
+      {k:'cuando',l:'CuÃ¡ndo',t:'text'},
       {k:'resultado',l:'Resultado esperado',t:'textarea'},
       {k:'estatus',l:'Estatus',t:'text'},
       {k:'observaciones',l:'Observaciones',t:'textarea'}
@@ -78,7 +82,7 @@ const Cloud = {
     const tipoPeriodo=cfg.periodo_analisis_tipo==='Trimestral'?'Trimestral':'Anual';
     const anioConfigurado = cfg.periodo_analisis_anio ?? cfg.anio_planeacion ?? CONFIG.PERIODO_ANALISIS?.anio;
     if (anioConfigurado == null || String(anioConfigurado).trim() === '') {
-      throw new Error('Falta configurar el año del periodo de análisis en Supabase. No se asignará un año automáticamente.');
+      throw new Error('Falta configurar el aÃ±o del periodo de anÃ¡lisis en Supabase. No se asignarÃ¡ un aÃ±o automÃ¡ticamente.');
     }
     const periodoLegacy={
       anio:String(anioConfigurado),
@@ -116,7 +120,7 @@ const Cloud = {
       state.data[key]=db[spec.table].map(row=>{
         const r=baseRecord(row);
         for(const [local,remote] of Object.entries(spec.map))r[local]=row[remote]??'';
-        if(key==='cierre')r.semaforo=row.semaforo_forzado||'Automático';
+        if(key==='cierre')r.semaforo=row.semaforo_forzado||'AutomÃ¡tico';
         if(key==='okrs')r.alineacion=this.objectives.find(o=>o.id===row.objetivo_estrategico_id)?.nombre||'';
         return r;
       });
@@ -161,24 +165,24 @@ const Cloud = {
   periodLabel(value={}) {
     const tipo=value.tipoPer==='Trimestral'?'Trimestral':'Anual';
     return tipo==='Trimestral'
-      ? `${String(value.trimPer||'trimestre sin definir')} ${String(value.anio||'año sin definir')}`
-      : `Anual ${String(value.anio||'año sin definir')}`;
+      ? `${String(value.trimPer||'trimestre sin definir')} ${String(value.anio||'aÃ±o sin definir')}`
+      : `Anual ${String(value.anio||'aÃ±o sin definir')}`;
   },
   fieldLabel(key,field) {
     const labels={
-      unidadNegocioId:'Unidad de negocio',areaId:'Área',periodo:'Periodo',alineacion:'Alineación estratégica',
+      unidadNegocioId:'Unidad de negocio',areaId:'Ãrea',periodo:'Periodo',alineacion:'AlineaciÃ³n estratÃ©gica',
       kpi:'KPI',unidad:'Unidad',metaVerde:'Meta Verde',metaAmarilla:'Meta Amarilla',metaRoja:'Meta Roja',
       responsable:'Responsable',indicador:'Indicador',meta:'Meta',real:'Real',objetivo:'Objetivo',kr:'Key Result',
-      cierreId:'ID de Cierre',semaforo:'Semáforo'
+      cierreId:'ID de Cierre',semaforo:'SemÃ¡foro'
     };
     return SHEET(key)?.cols?.find(c=>c.k===field)?.l||labels[field]||field;
   },
   validationIssues(key,r) {
     const spec=this.specFor(key),issues=[];
-    if(!spec)return [{field:'seccion',label:'Sección',reason:'no válida'}];
+    if(!spec)return [{field:'seccion',label:'SecciÃ³n',reason:'no vÃ¡lida'}];
     const empty=value=>value===null||value===undefined||String(value).trim()==='';
     for(const field of spec.required){
-      if(empty(r[field]))issues.push({field,label:this.fieldLabel(key,field),reason:'campo obligatorio vacío'});
+      if(empty(r[field]))issues.push({field,label:this.fieldLabel(key,field),reason:'campo obligatorio vacÃ­o'});
     }
     if(empty(r.unidadNegocioId))issues.push({field:'unidadNegocioId',label:this.fieldLabel(key,'unidadNegocioId'),reason:'sin identificador'});
     if(empty(r.areaId))issues.push({field:'areaId',label:this.fieldLabel(key,'areaId'),reason:'sin identificador'});
@@ -189,12 +193,12 @@ const Cloud = {
     for(const field of spec.nums){
       if(empty(r[field]))continue;
       const value=toNum(r[field]);
-      if(value===null||!Number.isFinite(value))issues.push({field,label:this.fieldLabel(key,field),reason:'debe ser un número válido'});
+      if(value===null||!Number.isFinite(value))issues.push({field,label:this.fieldLabel(key,field),reason:'debe ser un nÃºmero vÃ¡lido'});
     }
     const period=this.periods.find(p=>String(p.anio)===String(r.anio)&&p.tipo===r.tipoPer&&(p.trimestre||'')===(r.tipoPer==='Trimestral'?r.trimPer:''));
     if(!period)issues.push({field:'periodo',label:this.fieldLabel(key,'periodo'),reason:`no existe en Supabase (${this.periodLabel(r)})`});
     if(key==='okrs'&&!this.objectives.some(o=>o.nombre===r.alineacion)){
-      issues.push({field:'alineacion',label:this.fieldLabel(key,'alineacion'),reason:'no coincide con un objetivo estratégico activo'});
+      issues.push({field:'alineacion',label:this.fieldLabel(key,'alineacion'),reason:'no coincide con un objetivo estratÃ©gico activo'});
     }
     return issues;
   },
@@ -402,6 +406,13 @@ Cloud.saveSectionConfirmed = async function({key, areaId, unidadId, contexto}) {
     const detalle=this.describeDrafts(borradoresSeccion);
     throw new Error(`Hay ${borradoresSeccion.length} borrador(es) incompleto(s) en ${this.periodLabel(periodoActual)}. ${detalle}`);
   }
+  const unidad=(S().unidadesNegocio||[]).find(u=>u.id===unidadId);
+  const area=unidad?.areas?.find(a=>a.id===areaId);
+  if (!area) throw new Error('No se encontrÃ³ el Ã¡rea seleccionada.');
+  const avanceSeccion=Calc.avanceHoja(area.nombre,key,unidadId,areaId);
+  if (!Auth.isAdmin() && avanceSeccion < 1) {
+    throw new Error(`Completa todos los campos obligatorios. Avance actual: ${Math.round(avanceSeccion*100)}%.`);
+  }
   if (this.pending || this.saving) throw new Error('A\u00fan hay cambios pendientes. Intenta nuevamente.');
   if (!this.ready || Auth.user?.id !== usuarioId) throw new Error('La sesi\u00f3n cambi\u00f3 durante el guardado.');
   if (Auth.isAdmin()) return {admin:true};
@@ -496,26 +507,26 @@ openUserForm=async function(id){
   };
 };
 window.addEventListener('beforeunload',e=>{if(Cloud.pending||Cloud.saving||Cloud.draftCount){e.preventDefault();e.returnValue='';}});
-// Reflexión de Área y Reflexión Personal usan periodos independientes,
+// ReflexiÃ³n de Ãrea y ReflexiÃ³n Personal usan periodos independientes,
 // pero se consolidan de forma segura en la tabla remota de reflexiones.
-// Excel: conserva el contexto explícito, incluye las seis secciones operativas
+// Excel: conserva el contexto explÃ­cito, incluye las seis secciones operativas
 // y no borra bloques ausentes del archivo.
 exportExcel=function(vacia=false){
   if(!excelOk())return;
   const wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([
-    [`Plantilla Supabase. Periodos por sección: ${Calc.resumenPeriodosAnalisis()}`],
-    ['No cambies los encabezados. ID vacío crea una fila; ID existente actualiza esa misma fila.'],
-    ['En filas nuevas no se repiten Año, Tipo de periodo ni Trimestre; la aplicación usa la configuración de cada sección.'],
-    ['Las filas ausentes NO se eliminan. No se importan configuración ni usuarios.'],
-    ['Reflexión de Área y Reflexión Personal: una fila por Unidad + Área + Periodo.'],
-    ['Quién–Qué–Cuándo: conserva ID de Cierre para permitir exportar y reimportar sin perder la relación.']
+    [`Plantilla Supabase. Periodos por secciÃ³n: ${Calc.resumenPeriodosAnalisis()}`],
+    ['No cambies los encabezados. ID vacÃ­o crea una fila; ID existente actualiza esa misma fila.'],
+    ['En filas nuevas no se repiten AÃ±o, Tipo de periodo ni Trimestre; la aplicaciÃ³n usa la configuraciÃ³n de cada secciÃ³n.'],
+    ['Las filas ausentes NO se eliminan. No se importan configuraciÃ³n ni usuarios.'],
+    ['ReflexiÃ³n de Ãrea y ReflexiÃ³n Personal: una fila por Unidad + Ãrea + Periodo.'],
+    ['QuiÃ©nâ€“QuÃ©â€“CuÃ¡ndo: conserva ID de Cierre para permitir exportar y reimportar sin perder la relaciÃ³n.']
   ]),'Instrucciones');
   for(const sh of Cloud.dataSheets()){
     const cols=Cloud.excelCols(sh);
     const headers=vacia
-      ? ['ID','Unidad de negocio','Área',...cols.map(c=>c.l)]
-      : ['ID','Unidad de negocio','Área','Año','Tipo de periodo','Trimestre del periodo',...cols.map(c=>c.l)];
+      ? ['ID','Unidad de negocio','Ãrea',...cols.map(c=>c.l)]
+      : ['ID','Unidad de negocio','Ãrea','AÃ±o','Tipo de periodo','Trimestre del periodo',...cols.map(c=>c.l)];
     const rows=vacia?[]:(S().data[sh.key]||[]).filter(r=>Auth.canAccess(r.unidadNegocioId,r.areaId)).map(r=>[r.id,r.unidadNegocio,r.area,r.anio,r.tipoPer,r.trimPer,...cols.map(c=>exportVal(c,r))]);
     const ws=XLSX.utils.aoa_to_sheet([headers,...rows]);
     ws['!cols']=headers.map((h,i)=>({wch:i===0?38:Math.max(18,Math.min(42,String(h).length+4))}));
@@ -536,27 +547,27 @@ importExcel=async function(file){
         const src=rows[i];if(Object.values(src).every(v=>String(v).trim()===''))continue;
         const context=`${sh.hoja}, fila ${i+2}`;
         const u=S().unidadesNegocio.find(u=>norm(u.nombre)===norm(src['Unidad de negocio']));
-        const a=u?.areas.find(a=>norm(a.nombre)===norm(src['Área']));
-        if(!u||!a||!Auth.canAccess(u.id,a.id))throw new Error(context+': Unidad/Área no válida o sin permiso.');
+        const a=u?.areas.find(a=>norm(a.nombre)===norm(src['Ãrea']));
+        if(!u||!a||!Auth.canAccess(u.id,a.id))throw new Error(context+': Unidad/Ãrea no vÃ¡lida o sin permiso.');
         const id=String(src.ID||'').trim()||uid();
         const old=(S().data[sh.key]||[]).find(x=>x.id===id);
         const periodo=old?{anio:old.anio,tipoPer:old.tipoPer,trimPer:old.trimPer||''}:Calc.camposPeriodoAnalisis(sh.key);
         const r={id,unidadNegocioId:u.id,unidadNegocio:u.nombre,areaId:a.id,area:a.nombre,...periodo};
-        if(!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(r.id))throw new Error(context+': ID no válido.');
+        if(!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(r.id))throw new Error(context+': ID no vÃ¡lido.');
         for(const c of cols){
           let v=src[c.l]??'';
           if(c.t==='date'&&typeof v==='number'){const d=XLSX.SSF.parse_date_code(v);v=`${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`;}
           r[c.k]=v;
         }
         if(old&&(old.areaId!==r.areaId||old.unidadNegocioId!==r.unidadNegocioId))throw new Error(context+': no se permite cambiar el contexto de un ID existente.');
-        if(!old&&src.ID)throw new Error(context+': ID desconocido. Déjalo vacío para crear una fila.');
+        if(!old&&src.ID)throw new Error(context+': ID desconocido. DÃ©jalo vacÃ­o para crear una fila.');
         const unique=sh.key+':'+r.id;if(seen.has(unique))throw new Error(context+': ID repetido en el archivo.');seen.add(unique);
         if(sh.key==='qqc'){
           const indicadorHeader=cols.find(c=>c.k==='indicador')?.l||'Indicador / problema';
           const cierreId=String(r.cierreId||'').trim();
           let cierre=(S().data.cierre||[]).find(c=>c.id===cierreId&&c.unidadNegocioId===r.unidadNegocioId&&c.areaId===r.areaId);
           if(!cierre)cierre=(S().data.cierre||[]).find(c=>c.unidadNegocioId===r.unidadNegocioId&&c.areaId===r.areaId&&Calc.coincidePeriodoAnalisis(c,'cierre')&&norm(c.indicador)===norm(src[indicadorHeader]||''));
-          if(!cierre)throw new Error(context+': el ID/Indicador no coincide con un registro del Cierre de la misma Unidad y Área.');
+          if(!cierre)throw new Error(context+': el ID/Indicador no coincide con un registro del Cierre de la misma Unidad y Ãrea.');
           r.cierreId=cierre.id;r.semaforo=Calc.semaforo(cierre);r.indicador=cierre.indicador;
         }
         if(!Cloud.serialize(sh.key,r))throw new Error(context+': faltan campos obligatorios o el periodo no existe.');
@@ -570,9 +581,9 @@ importExcel=async function(file){
       }
     }
     if(!changes.length)return toast('No se encontraron filas para importar.','error');
-    if(!confirm(`Importar ${changes.length} filas: ${changes.filter(c=>!c.old).length} nuevas y ${changes.filter(c=>c.old).length} actualizaciones. No se eliminarán filas ausentes. ¿Continuar?`))return;
+    if(!confirm(`Importar ${changes.length} filas: ${changes.filter(c=>!c.old).length} nuevas y ${changes.filter(c=>c.old).length} actualizaciones. No se eliminarÃ¡n filas ausentes. Â¿Continuar?`))return;
     for(const c of changes){if(c.old)Object.assign(c.old,c.r);else S().data[c.key].push(c.r);}
     Cloud.pending=true;await Cloud.flush();renderAll();
-    if(!Cloud.failed)toast(Cloud.draftCount?'Importación aplicada; quedan borradores sin enviar.':'Importación guardada en Supabase.',Cloud.draftCount?'error':'ok');
-  }catch(e){toast('No se importó: '+e.message,'error');}
+    if(!Cloud.failed)toast(Cloud.draftCount?'ImportaciÃ³n aplicada; quedan borradores sin enviar.':'ImportaciÃ³n guardada en Supabase.',Cloud.draftCount?'error':'ok');
+  }catch(e){toast('No se importÃ³: '+e.message,'error');}
 };

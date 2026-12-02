@@ -17,8 +17,8 @@ function tipografiaPresentacionHTML() {
   return `
     <style id="tipografia-presentacion">
       /*
-         Sistema tipográfico único del modo Presentación.
-         Los tamaños son fijos y no dependen de caracteres, filas o resolución.
+         Sistema tipogrÃ¡fico Ãºnico del modo PresentaciÃ³n.
+         Los tamaÃ±os son fijos y no dependen de caracteres, filas o resoluciÃ³n.
       */
       #slides {
         --pres-font: var(--font);
@@ -134,10 +134,47 @@ function tipografiaPresentacionHTML() {
 
       #slides .pres-comments-cell {
         min-width: 240px;
-        white-space: pre-wrap !important;
+        white-space: normal !important;
         word-break: normal !important;
         overflow-wrap: break-word !important;
         text-align: left !important;
+      }
+
+      /*
+         Estructura discreta para comentarios y textos narrativos de tablas.
+         No usa puntos ni cÃ­rculos: cada idea se distingue mediante espacio,
+         una guÃ­a lateral tenue y un separador fino.
+      */
+      #slides .pres-soft-list {
+        display: grid;
+        gap: 0;
+        width: 100%;
+        min-width: 0;
+        white-space: normal;
+      }
+
+      #slides .pres-soft-item {
+        display: block;
+        min-width: 0;
+        padding-left: 10px;
+        border-left: 2px solid color-mix(in srgb, var(--primary) 16%, transparent);
+        color: inherit;
+        line-height: 1.32;
+        overflow-wrap: anywhere;
+      }
+
+      #slides .pres-soft-item + .pres-soft-item {
+        margin-top: 7px;
+        padding-top: 7px;
+        border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+      }
+
+      #slides .pres-soft-comments .pres-soft-item {
+        border-left-color: color-mix(in srgb, var(--muted) 24%, transparent);
+      }
+
+      #slides .qqc-slide td.pres-narrative-cell {
+        background: color-mix(in srgb, var(--surface-2) 36%, transparent);
       }
 
       #slides .slide table.tbl th {
@@ -195,7 +232,7 @@ function tipografiaPresentacionHTML() {
         line-height: 1.1 !important;
       }
 
-      /* Portada de área: cifras y etiquetas proporcionadas al espacio visual. */
+      /* Portada de Ã¡rea: cifras y etiquetas proporcionadas al espacio visual. */
       #slides .ax-card {
         padding: 24px 18px !important;
       }
@@ -296,7 +333,7 @@ function tipografiaPresentacionHTML() {
         font-size: 18px !important;
       }
 
-      /* Acciones y tablas genéricas: lectura cómoda; el exceso usa scroll. */
+      /* Acciones y tablas genÃ©ricas: lectura cÃ³moda; el exceso usa scroll. */
       #slides .qqc-slide table.tbl.compact td {
         font-size: 18px !important;
         line-height: 1.35 !important;
@@ -360,7 +397,7 @@ function tipografiaPresentacionHTML() {
         padding-right: 4px;
       }
 
-      /* Con tipografía fija, las tablas extensas se consultan con scroll. */
+      /* Con tipografÃ­a fija, las tablas extensas se consultan con scroll. */
       #slides .cx-tbl,
       #slides .kpis-slide > .tbl-wrap,
       #slides .qqc-slide .tbl-wrap,
@@ -499,7 +536,7 @@ function prepararTablasPresentacion() {
     contenedor.setAttribute('role', 'region');
     contenedor.setAttribute(
       'aria-label',
-      `Tabla de presentación ${indice + 1}. Usa las flechas o el desplazamiento para consultar todo el contenido.`
+      `Tabla de presentaciÃ³n ${indice + 1}. Usa las flechas o el desplazamiento para consultar todo el contenido.`
     );
 
     tabla.querySelectorAll('thead th').forEach(celda => {
@@ -534,6 +571,90 @@ function campoComentariosPresentacion(claveSeccion, registro = null) {
 function comentarioPresentacion(registro, claveSeccion) {
   const campo = campoComentariosPresentacion(claveSeccion, registro);
   return campo ? String(registro?.[campo.k] ?? '') : '';
+}
+
+function esUnidadProductoraPresentacion() {
+  return /productor(?:a|as)?/i.test(unidadFiltroActual()?.nombre || '');
+}
+
+/*
+   Separa ideas Ãºnicamente para mostrarlas en PresentaciÃ³n. Mantiene las
+   palabras y la puntuaciÃ³n capturadas; no escribe de vuelta en los datos.
+*/
+function segmentosTextoDiscretoPresentacion(valor) {
+  const texto = String(valor ?? '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/\u00a0/g, ' ')
+    .trim();
+
+  if (!texto) return [];
+
+  const segmentos = [];
+
+  texto
+    .split(/\n+/)
+    .map(linea => linea.trim())
+    .filter(Boolean)
+    .forEach(linea => {
+      /* Una lÃ­nea con marcador explÃ­cito se conserva completa. */
+      const esListaCapturada = /^\s*(?:[-*â€¢â—â–ªâ—¦â€“â€”]+|\d{1,2}[.)])\s+/.test(linea);
+
+      if (esListaCapturada) {
+        segmentos.push(linea);
+        return;
+      }
+
+      const frases = (linea.match(/[^.!?;]+(?:[.!?;]+(?=\s|$)|$)/g) || [])
+        .map(frase => frase.trim())
+        .filter(Boolean);
+
+      if (frases.length > 1) {
+        segmentos.push(...frases);
+      } else {
+        segmentos.push(linea);
+      }
+    });
+
+  return segmentos;
+}
+
+function textoDiscretoPresentacionHTML(valor, clase = '') {
+  const segmentos = segmentosTextoDiscretoPresentacion(valor);
+
+  if (!segmentos.length) return '<span class="muted">â€”</span>';
+
+  return `<div class="pres-soft-list ${esc(clase)}">${segmentos
+    .map(segmento => `<span class="pres-soft-item">${esc(segmento)}</span>`)
+    .join('')}</div>`;
+}
+
+function mejorarTextoQQCPresentacion(html) {
+  if (!esUnidadProductoraPresentacion()) return html;
+
+  const plantilla = document.createElement('template');
+  plantilla.innerHTML = String(html || '').trim();
+
+  plantilla.content
+    .querySelectorAll('.qqc-presentacion table tbody tr')
+    .forEach(fila => {
+      const celdas = Array.from(fila.children);
+
+      [
+        { indice: 3, clase: 'pres-soft-action' },
+        { indice: 5, clase: 'pres-soft-result' },
+        { indice: 7, clase: 'pres-soft-comments' }
+      ].forEach(({ indice, clase }) => {
+        const celda = celdas[indice];
+        const texto = celda?.textContent?.trim() || '';
+
+        if (!celda || !texto || texto === 'â€”') return;
+
+        celda.classList.add('pres-narrative-cell');
+        celda.innerHTML = textoDiscretoPresentacionHTML(texto, clase);
+      });
+    });
+
+  return plantilla.innerHTML;
 }
 
 function cierreSlideHTML(area) {
@@ -930,8 +1051,13 @@ function cierreSlideHTML(area) {
 
                   <td class="pres-comments-cell">
                     ${comentarioPresentacion(registro, 'cierre').trim()
-                      ? esc(comentarioPresentacion(registro, 'cierre'))
-                      : '<span class="muted">—</span>'}
+                      ? esUnidadProductoraPresentacion()
+                        ? textoDiscretoPresentacionHTML(
+                            comentarioPresentacion(registro, 'cierre'),
+                            'pres-soft-comments'
+                          )
+                        : esc(comentarioPresentacion(registro, 'cierre'))
+                      : '<span class="muted">â€”</span>'}
                   </td>
                 </tr>
               `;
@@ -1680,15 +1806,20 @@ function kpisSlideHTML(area) {
               .map(registro => `
                 <tr>
                   <td><b>${esc(registro.kpi)}</b></td>
-                  <td>${registro.unidad ? esc(registro.unidad) : '<span class="muted">—</span>'}</td>
+                  <td>${registro.unidad ? esc(registro.unidad) : '<span class="muted">â€”</span>'}</td>
                   <td class="num" style="background:#f0fdf4;color:#166534"><b>${fmtNum(registro.metaVerde)}</b></td>
                   <td class="num" style="background:#fefce8;color:#854d0e"><b>${fmtNum(registro.metaAmarilla)}</b></td>
                   <td class="num" style="background:#fef2f2;color:#991b1b"><b>${fmtNum(registro.metaRoja)}</b></td>
-                  <td>${registro.responsable ? esc(registro.responsable) : '<span class="muted">—</span>'}</td>
+                  <td>${registro.responsable ? esc(registro.responsable) : '<span class="muted">â€”</span>'}</td>
                   <td class="pres-comments-cell">
                     ${campoComentariosKpi && String(registro?.[campoComentariosKpi.k] ?? '').trim()
-                      ? esc(String(registro[campoComentariosKpi.k]))
-                      : '<span class="muted">—</span>'}
+                      ? esUnidadProductoraPresentacion()
+                        ? textoDiscretoPresentacionHTML(
+                            String(registro[campoComentariosKpi.k]),
+                            'pres-soft-comments'
+                          )
+                        : esc(String(registro[campoComentariosKpi.k]))
+                      : '<span class="muted">â€”</span>'}
                   </td>
                 </tr>
               `)
@@ -1806,7 +1937,7 @@ function kpisSlideHTML(area) {
 
       /*
          Se conservan las columnas de origen y se agrega Comentarios usando el
-         campo real declarado por Edición. Las metas mantienen su semáforo.
+         campo real declarado por EdiciÃ³n. Las metas mantienen su semÃ¡foro.
       */
       #slides .kpis-slide table.tbl.compact th:nth-child(3) {
         background: linear-gradient(135deg, #bbf7d0 0%, #dcfce7 52%, #86efac 100%) !important;
@@ -2095,7 +2226,9 @@ function planAccionesCriticasSlideHTML(area) {
     ''
   );
 
-  const htmlIdentificado = htmlSinCriterio.replace(
+  const htmlConTextoEstructurado = mejorarTextoQQCPresentacion(htmlSinCriterio);
+
+  const htmlIdentificado = htmlConTextoEstructurado.replace(
     '<div class="sec">',
     '<div class="sec qqc-slide">'
   );
@@ -2443,6 +2576,59 @@ function camposReflexionPresentacion() {
     .filter(Boolean);
 }
 
+/*
+   Convierte el texto capturado en ideas ejecutivas sin modificar su contenido.
+   Respeta listas ya escritas por el usuario y, cuando recibe un pÃ¡rrafo con
+   varias ideas, separa sus oraciones para facilitar la lectura en pantalla.
+*/
+function bulletsReflexionPresentacion(valor) {
+  const texto = String(valor ?? '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/\u00a0/g, ' ')
+    .trim();
+
+  if (!texto) return [];
+
+  const quitarMarcador = linea => linea.replace(
+    /^\s*(?:[-*â€¢â—â–ªâ—¦â€“â€”]+|\d{1,2}[.)]|[A-Za-zÃÃ‰ÃÃ“ÃšÃ‘Ã¡Ã©Ã­Ã³ÃºÃ±][.)])\s*/,
+    ''
+  ).trim();
+
+  const ideas = [];
+
+  texto
+    .split(/\n+/)
+    .map(linea => linea.trim())
+    .filter(Boolean)
+    .forEach(linea => {
+      const teniaMarcador = linea !== quitarMarcador(linea);
+      const limpia = quitarMarcador(linea);
+
+      const segmentos = limpia
+        .split(/\s*(?:[â€¢â—â–ªâ—¦]|;+)\s*/)
+        .map(segmento => quitarMarcador(segmento))
+        .filter(Boolean);
+
+      segmentos.forEach(segmento => {
+        /* Un pÃ¡rrafo con varias ideas se presenta como una idea por oraciÃ³n. */
+        if (!teniaMarcador && segmentos.length === 1) {
+          const oraciones = (segmento.match(/[^.!?]+(?:[.!?]+|$)/g) || [])
+            .map(oracion => oracion.trim())
+            .filter(Boolean);
+
+          if (oraciones.length > 1) {
+            ideas.push(...oraciones);
+            return;
+          }
+        }
+
+        ideas.push(segmento);
+      });
+    });
+
+  return ideas;
+}
+
 function reflexionSlideHTML(area, campo, indice, total, etiqueta = 'Reflexi\u00F3n de \u00C1rea') {
   const claveDatos = etiqueta === 'Reflexi\u00F3n Personal' ? 'reflexionPersonal' : 'reflexion';
   const esReflexionPersonal = claveDatos === 'reflexionPersonal';
@@ -2450,6 +2636,15 @@ function reflexionSlideHTML(area, campo, indice, total, etiqueta = 'Reflexi\u00F
   const valor = String(registro?.[campo.k] ?? '');
   const tieneValor = valor.trim().length > 0;
   const unidad = unidadFiltroActual()?.nombre || registro?.unidadNegocio || '';
+  const esUnidadProductora = esUnidadProductoraPresentacion();
+  const ideas = esUnidadProductora && tieneValor
+    ? bulletsReflexionPresentacion(valor)
+    : [];
+  const contenidoReflexion = ideas.length
+    ? `<ul class="rx-copy rx-bullets" aria-label="Ideas principales">${ideas
+        .map(idea => `<li>${esc(idea)}</li>`)
+        .join('')}</ul>`
+    : `<p class="rx-copy ${tieneValor ? '' : 'rx-empty'}">${tieneValor ? esc(valor) : 'Sin capturar'}</p>`;
   const periodo = Calc.textoPeriodoAnalisis(claveDatos, true);
   const numero = String(indice + 1).padStart(2, '0');
   const cantidad = String(total).padStart(2, '0');
@@ -2649,10 +2844,47 @@ function reflexionSlideHTML(area, campo, indice, total, etiqueta = 'Reflexi\u00F
         transform-origin: top left;
       }
 
+      #slides .rx-bullets {
+        display: grid;
+        gap: 16px;
+        padding: 0;
+        list-style: none;
+        white-space: normal;
+      }
+
+      #slides .rx-bullets li {
+        position: relative;
+        min-width: 0;
+        padding: 0 0 0 34px;
+        overflow-wrap: anywhere;
+      }
+
+      #slides .rx-bullets li::before {
+        content: '';
+        position: absolute;
+        top: .56em;
+        left: 3px;
+        width: 11px;
+        height: 11px;
+        border: 3px solid color-mix(in srgb, var(--rx-accent) 24%, transparent);
+        border-radius: 50%;
+        background: var(--rx-accent);
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--rx-accent) 10%, transparent);
+      }
+
+      #slides .rx-bullets li + li {
+        padding-top: 14px;
+        border-top: 1px solid color-mix(in srgb, var(--rx-accent) 12%, var(--border));
+      }
+
+      #slides .rx-bullets li + li::before {
+        top: calc(14px + .56em);
+      }
+
       /*
-         Reflexión de Área conserva una tipografía fija. Si el contenido supera
-         el alto útil de la tarjeta, se consulta mediante desplazamiento vertical
-         dentro de la misma diapositiva, sin cortar texto ni crear páginas extra.
+         ReflexiÃ³n de Ãrea conserva una tipografÃ­a fija. Si el contenido supera
+         el alto Ãºtil de la tarjeta, se consulta mediante desplazamiento vertical
+         dentro de la misma diapositiva, sin cortar texto ni crear pÃ¡ginas extra.
       */
       #slides .rx .rx-copy-wrap {
         align-items: flex-start;
@@ -2752,7 +2984,7 @@ function reflexionSlideHTML(area, campo, indice, total, etiqueta = 'Reflexi\u00F
         <article class="rx-card">
           <span class="rx-accent" aria-hidden="true"></span>
           <div class="rx-copy-wrap">
-            <p class="rx-copy ${tieneValor ? '' : 'rx-empty'}">${tieneValor ? esc(valor) : 'Sin capturar'}</p>
+             ${contenidoReflexion}
           </div>
         </article>
       </main>

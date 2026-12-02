@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Plataforma de Portafolio EstratÃ©gico</title>
-<!-- TipografÃ­as (con fallback a fuentes del sistema si no hay conexiÃ³n) -->
+<title>Plataforma de Portafolio EstratÃƒÂ©gico</title>
+<!-- TipografÃƒÂ­as (con fallback a fuentes del sistema si no hay conexiÃƒÂ³n) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<!-- LibrerÃ­as permitidas (cdnjs) -->
+<!-- LibrerÃƒÂ­as permitidas (cdnjs) -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <!-- Estilos (orden importa) -->
@@ -31,11 +31,11 @@
   <!-- ===== Contenido ===== -->
      <header class="topbar tb">
       <div class="tb-left">
-        <button type="button" class="icon-btn menu-btn" data-action="menu" aria-label="Abrir menÃº" id="menuBtn" hidden></button>
+        <button type="button" class="icon-btn menu-btn" data-action="menu" aria-label="Abrir menÃƒÂº" id="menuBtn" hidden></button>
         <button type="button" class="btn sm" data-action="nav" data-view="inicio" id="homeBtn" hidden></button>
         <div><h1 id="viewTitle">Inicio</h1><p id="viewSub"></p></div>
       </div>
-      <div class="tb-center"><strong id="brandName">Portafolio EstratÃ©gico</strong><span id="brandSub"></span></div>
+      <div class="tb-center"><strong id="brandName">Portafolio EstratÃƒÂ©gico</strong><span id="brandSub"></span></div>
       <div class="tb-right">
         <div class="save-status" id="saveStatus" role="status" aria-live="polite"><span class="dot"></span><span class="txt">Guardado</span></div>
         <button type="button" class="icon-btn" data-action="theme" id="themeBtn"></button>
@@ -53,11 +53,11 @@
 
 <input type="file" id="fileInput" accept=".xlsx,.xls" hidden>
 <div id="modalRoot"></div>
-<div class="slides" id="slides" hidden role="dialog" aria-modal="true" aria-label="Modo presentaciÃ³n"></div>
+<div class="slides" id="slides" hidden role="dialog" aria-modal="true" aria-label="Modo presentaciÃƒÂ³n"></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <div id="printArea"></div>
 
-<!-- Scripts (orden importa: config â†’ utilidades â†’ ... â†’ inicio) -->
+<!-- Scripts (orden importa: config Ã¢â€ â€™ utilidades Ã¢â€ â€™ ... Ã¢â€ â€™ inicio) -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/00-supabase-config.js"></script>
 <script src="js/01-config.js"></script>
@@ -69,7 +69,7 @@
 <script src="js/07-edicion.js?v=20261129-1"></script>
 <script src="js/08-filtros.js"></script>
 <script src="js/09-dashboard.js"></script>
-<script src="js/10-presentacion.js"></script>
+<script src="js/10-presentacion.js?v=20261201-2"></script>
 <script src="js/11-impresion.js"></script>
 <script src="js/12-excel.js"></script>
 <script src="js/13-configuracion.js"></script>
